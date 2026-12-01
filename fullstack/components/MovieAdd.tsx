@@ -1,0 +1,106 @@
+"use client";
+import { useState } from "react";
+import { useForm, SubmitHandler } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { Movie, SavedMovie, movieSchema } from "@/schemas/movie";
+
+interface MovieFormProps {
+  onAdded: (movie: SavedMovie) => void;
+}
+
+// Turn "Actor One, Actor Two" (or one per line) into ["Actor One", "Actor Two"]
+const toActorList = (value: unknown) =>
+  typeof value === "string"
+    ? value
+        .split(/[,\n]/)
+        .map((name) => name.trim())
+        .filter(Boolean)
+    : value;
+
+const labelClass = "block text-sm font-medium text-zinc-300 mb-1";
+const fieldClass =
+  "w-full rounded-lg border border-zinc-700 bg-zinc-950 px-4 py-2 text-zinc-100 placeholder:text-zinc-600 focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500 focus:outline-none transition";
+const errorClass = "text-sm text-rose-400 mt-1";
+
+export const MovieAdd = ({ onAdded }: MovieFormProps) => {
+  const [serverError, setServerError] = useState("");
+
+  const {
+    register,
+    handleSubmit,
+    reset,
+    formState: { errors },
+  } = useForm<Movie>({
+    resolver: zodResolver(movieSchema),
+    defaultValues: {
+      Title: "",
+      Actors: [""],
+      Year: 0,
+    },
+  });
+
+  const onSubmit: SubmitHandler<Movie> = async (data) => {
+    setServerError("");
+    const response = await fetch("/api/movies", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(data),
+    });
+
+    if (response.ok) {
+      const created: SavedMovie = await response.json();
+      onAdded(created);
+      reset();
+    } else {
+      setServerError("The server refused it (" + response.status + ").");
+    }
+  };
+
+  return (
+    <form
+      onSubmit={handleSubmit(onSubmit)}
+      className="bg-zinc-900 rounded-xl border border-zinc-800 p-6"
+    >
+      <div className="mb-4">
+        <label className={labelClass}>Title</label>
+        <input {...register("Title")} className={fieldClass} />
+        {errors.Title && <p className={errorClass}>{errors.Title.message}</p>}
+      </div>
+
+      <div className="mb-4">
+        <label className={labelClass}>Year</label>
+        <input
+          type="number"
+          {...register("Year", { valueAsNumber: true })}
+          className={fieldClass}
+        />
+        {errors.Year && <p className={errorClass}>{errors.Year.message}</p>}
+      </div>
+
+      <div className="mb-4">
+        <label className={labelClass}>Actors</label>
+        <textarea
+          {...register("Actors", { setValueAs: toActorList })}
+          rows={4}
+          placeholder="Separate actors with commas or new lines"
+          className={fieldClass}
+        />
+        {errors.Actors && (
+          <p className={errorClass}>
+            {errors.Actors.message ?? errors.Actors[0]?.message}
+          </p>
+        )}
+      </div>
+
+      <p className="text-sm text-rose-400 mb-2">{serverError}</p>
+      <button
+        type="submit"
+        className="w-full rounded-lg bg-emerald-500 px-4 py-2 font-semibold text-zinc-950 hover:bg-emerald-400 transition cursor-pointer"
+      >
+        Submit Movie
+      </button>
+    </form>
+  );
+};
+
+export default MovieAdd;
