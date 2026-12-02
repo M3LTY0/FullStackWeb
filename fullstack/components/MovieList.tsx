@@ -53,13 +53,8 @@ export const MovieList = () => {
 
   return (
     <>
-      {/* Placeholder: replace with the real Header component later */}
-      <header className="border-b border-zinc-800 px-6 py-4">
-        <h1 className="text-xl font-bold">Header</h1>
-      </header>
-
-      <main className="max-w-6xl mx-auto w-full p-6 grid grid-cols-1 lg:grid-cols-[20rem_1fr] gap-8 items-start">
-        <section className="lg:sticky lg:top-6">
+      <main className="flex-1 max-w-6xl mx-auto w-full p-6 grid grid-cols-1 lg:grid-cols-[20rem_1fr] gap-8 items-start">
+        <section className="lg:sticky lg:top-24">
           <h2 className="text-lg font-bold text-zinc-100 mb-4">
             Submit a Movie
           </h2>
