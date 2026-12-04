@@ -1,14 +1,29 @@
+/*
+ * Authors:     jerry        - 2026-11-30, movie list, accept and withdraw
+ *              braden246-sd - 2026-12-02, page layout around header and footer
+ * Description: The main screen of the Movie Picks app. Its inputs are the
+ *              movies loaded from GET /api/movies when the page opens, new
+ *              movies passed up from the MovieAdd form, and the user's clicks
+ *              on each movie's Accept and Withdraw buttons. Processing keeps
+ *              the list in React state: Accept sends a PATCH request to mark
+ *              the movie as added, Withdraw sends a DELETE request, and the
+ *              list is updated only when the server confirms the change. The
+ *              output is a two-column page with the submit form on the left
+ *              and a grid of movie cards (title, year, actors and buttons) on
+ *              the right, plus loading and error messages.
+ */
 "use client";
 import { useState, useEffect } from "react";
 import { MovieAdd } from "@/components/MovieAdd";
 import { SavedMovie } from "@/schemas/movie";
 
-
-
 export const MovieList = () => {
+  // ---- State: the movies shown, whether they are loading, any load error ----
   const [movies, setMovies] = useState<SavedMovie[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+
+  // ---- Load: fetch all movies from the API once, when the page first opens ----
   useEffect(() => {
     const loadMovies = async () => {
       setLoading(true);
@@ -24,10 +39,12 @@ export const MovieList = () => {
     loadMovies();
   }, []);
 
+  // ---- Add: called by MovieAdd after the server saves a new movie ----
   const handleAdded = (movie: SavedMovie) => {
     setMovies([...movies, movie]);
   };
 
+  // ---- Accept: mark a movie as added, then swap in the updated copy ----
   const handleAccept = async (id: number) => {
     const response = await fetch("/api/movies/" + id, {
       method: "PATCH",
@@ -41,6 +58,7 @@ export const MovieList = () => {
     }
   };
 
+  // ---- Withdraw: delete a movie, then remove it from the list ----
   const handleWithdraw = async (id: number) => {
     const response = await fetch("/api/movies/" + id, { method: "DELETE" });
 
@@ -51,9 +69,12 @@ export const MovieList = () => {
 
   const loadingText = loading ? "Loading Movies..." : "";
 
+  // ---- Page markup: form on the left, movie grid on the right ----
   return (
     <>
+      {/* Two-column layout on large screens, one column on small screens */}
       <main className="flex-1 max-w-6xl mx-auto w-full p-6 grid grid-cols-1 lg:grid-cols-[20rem_1fr] gap-8 items-start">
+        {/* Submit form; sticks below the header while scrolling on large screens */}
         <section className="lg:sticky lg:top-24">
           <h2 className="text-lg font-bold text-zinc-100 mb-4">
             Submit a Movie
@@ -61,6 +82,7 @@ export const MovieList = () => {
           <MovieAdd onAdded={handleAdded} />
         </section>
 
+        {/* List of submitted movies, with loading and error messages */}
         <section>
           <h2 className="text-lg font-bold text-zinc-100 mb-4">
             Submitted so far
@@ -73,6 +95,7 @@ export const MovieList = () => {
                 key={movie.id}
                 className="flex flex-col overflow-hidden rounded-xl border border-zinc-800 bg-zinc-900 hover:border-zinc-600 transition"
               >
+                {/* Card banner: first letter of the title as a placeholder poster */}
                 <div className="flex h-28 items-center justify-center bg-gradient-to-br from-emerald-500/30 to-teal-700/30">
                   <span className="text-5xl font-black text-zinc-100/80">
                     {movie.Title.charAt(0)}
@@ -82,6 +105,7 @@ export const MovieList = () => {
                   <p className="font-semibold leading-tight text-zinc-100">{movie.Title}</p>
                   <p className="mt-0.5 text-sm text-zinc-500">{movie.Year}</p>
                   <p className="mt-2 line-clamp-2 text-sm text-zinc-400">{movie.Actors.join(", ")}</p>
+                  {/* Accept / Withdraw buttons; Accept turns green once accepted */}
                   <div className="mt-auto flex gap-2 pt-4">
                     <button
                       onClick={() => handleAccept(movie.id)}

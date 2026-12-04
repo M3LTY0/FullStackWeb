@@ -1,9 +1,22 @@
+/*
+ * Author:      jerry
+ * Description: The "Submit a Movie" form. Its inputs are what the user types:
+ *              a title, a year, and a list of actors separated by commas or
+ *              new lines; it also receives an onAdded callback from
+ *              MovieList. Processing turns the actor text into an array,
+ *              validates every field in the browser with movieSchema (through
+ *              react-hook-form and zodResolver), then sends the movie to
+ *              POST /api/movies. The output is either a cleared form plus a
+ *              call to onAdded with the saved movie, or error messages shown
+ *              under the fields or above the submit button.
+ */
 "use client";
 import { useState } from "react";
 import { useForm, SubmitHandler } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Movie, SavedMovie, movieSchema } from "@/schemas/movie";
 
+// Props: function to call once the server has saved the new movie
 interface MovieFormProps {
   onAdded: (movie: SavedMovie) => void;
 }
@@ -17,14 +30,17 @@ const toActorList = (value: unknown) =>
         .filter(Boolean)
     : value;
 
-const labelClass = "block text-sm font-medium text-zinc-300 mb-1";
+// Shared Tailwind classes for labels, inputs and error messages
+const labelClass ="block text-sm font-medium text-zinc-300 mb-1";
 const fieldClass =
   "w-full rounded-lg border border-zinc-700 bg-zinc-950 px-4 py-2 text-zinc-100 placeholder:text-zinc-600 focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500 focus:outline-none transition";
 const errorClass = "text-sm text-rose-400 mt-1";
 
 export const MovieAdd = ({ onAdded }: MovieFormProps) => {
+  // Error message returned by the API (separate from field validation errors)
   const [serverError, setServerError] = useState("");
 
+  // ---- Form setup: validate with movieSchema, start with empty values ----
   const {
     register,
     handleSubmit,
@@ -39,6 +55,7 @@ export const MovieAdd = ({ onAdded }: MovieFormProps) => {
     },
   });
 
+  // ---- Submit: send the valid movie to the API, then reset or show error ----
   const onSubmit: SubmitHandler<Movie> = async (data) => {
     setServerError("");
     const response = await fetch("/api/movies", {
@@ -56,6 +73,7 @@ export const MovieAdd = ({ onAdded }: MovieFormProps) => {
     }
   };
 
+  // ---- Form markup: Title, Year and Actors fields, then the submit button ----
   return (
     <form
       onSubmit={handleSubmit(onSubmit)}
@@ -92,6 +110,7 @@ export const MovieAdd = ({ onAdded }: MovieFormProps) => {
         )}
       </div>
 
+      {/* Server error (empty unless the API rejected the movie) */}
       <p className="text-sm text-rose-400 mb-2">{serverError}</p>
       <button
         type="submit"

@@ -1,36 +1,53 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Movie Picks
 
-## Getting Started
+A small full-stack web app where users submit movies, then accept or withdraw them.
 
-First, run the development server:
+## Authors
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
-```
+- **jerry**: project setup, database connection, API routes, submit form and movie list
+- **braden246-sd**: header, footer and page layout
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+## What it does
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+1. The home page loads every movie from the database and shows each one as a card.
+2. The **Submit a Movie** form takes a title, a year and a list of actors. It checks the input, then saves the movie.
+3. Each card has an **Accept** button that marks the movie as accepted, and a **Withdraw** button that deletes it.
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+## How the code works
 
-## Learn More
+The app is built with **Next.js** (React + TypeScript), styled with **Tailwind CSS**, and stores its data in a **Supabase** database.
 
-To learn more about Next.js, take a look at the following resources:
+| File | Purpose |
+| --- | --- |
+| `app/layout.tsx` | Wraps every page with the header and footer |
+| `app/page.tsx` | Home page; shows the movie list |
+| `components/MovieList.tsx` | Loads movies and handles Accept / Withdraw |
+| `components/MovieAdd.tsx` | The submit form |
+| `components/Header.tsx`, `components/Footer.tsx` | Site header and footer |
+| `app/api/movies/route.ts` | `GET` all movies, `POST` a new movie |
+| `app/api/movies/[id]/route.ts` | `PATCH` (accept) or `DELETE` (withdraw) one movie |
+| `schemas/movie.ts` | Validation rules for a movie (Zod) |
+| `lib/supabase.ts` | Connects to the Supabase database |
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+The browser components never talk to the database directly. They call the API routes, the routes validate the data with the schemas in `schemas/movie.ts`, and then the routes read or write the `movies` table through Supabase.
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+## Running it
 
-## Deploy on Vercel
+1. Install dependencies:
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+   ```bash
+   npm install
+   ```
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+2. Copy `.env.example` to `.env.local` and fill in your Supabase details:
+
+   ```
+   NEXT_PUBLIC_SUPABASE_URL=...
+   NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=...
+   ```
+
+3. Start the development server and open [http://localhost:3000](http://localhost:3000):
+
+   ```bash
+   npm run dev
+   ```
