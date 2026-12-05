@@ -4,13 +4,12 @@
  * Description: The main screen of the Movie Picks app. Its inputs are the
  *              movies loaded from GET /api/movies when the page opens, new
  *              movies passed up from the MovieAdd form, and the user's clicks
- *              on each movie's Accept and Withdraw buttons. Processing keeps
- *              the list in React state: Accept sends a PATCH request to mark
- *              the movie as added, Withdraw sends a DELETE request, and the
- *              list is updated only when the server confirms the change. The
- *              output is a two-column page with the submit form on the left
- *              and a grid of movie cards (title, year, actors and buttons) on
- *              the right, plus loading and error messages.
+ *              on each movie's Edit, Accept and Withdraw buttons. Processing
+ *              keeps the list in React state: Edit sends a validated PATCH
+ *              request, Accept updates the Added flag, and Withdraw sends a
+ *              DELETE request. The list changes only after server success.
+ *              The output is a two-column page with the submit form on the
+ *              left and movie cards on the right, plus loading and errors.
  */
 "use client";
 import { useState, useEffect } from "react";
@@ -22,6 +21,12 @@ export const MovieList = () => {
   const [movies, setMovies] = useState<SavedMovie[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [editingId, setEditingId] = useState<number | null>(null);
+  const [editTitle, setEditTitle] = useState("");
+  const [editYear, setEditYear] = useState("");
+  const [editActors, setEditActors] = useState("");
+  const [editError, setEditError] = useState("");
+  const [savingEdit, setSavingEdit] = useState(false);
 
   // ---- Load: fetch all movies from the API once, when the page first opens ----
   useEffect(() => {
@@ -67,6 +72,52 @@ export const MovieList = () => {
     }
   };
 
+  // ---- Edit: load a movie into the inline form ----
+  const startEditing = (movie: SavedMovie) => {
+    setEditingId(movie.id);
+    setEditTitle(movie.Title);
+    setEditYear(String(movie.Year));
+    setEditActors(movie.Actors.join(", "));
+    setEditError("");
+  };
+
+  // ---- Save edit: validate and send the updated movie to the API ----
+  const handleSaveEdit = async (id: number) => {
+    setEditError("");
+    const actors = editActors
+      .split(/[\n,]/)
+      .map((actor) => actor.trim())
+      .filter(Boolean);
+    const year = Number(editYear);
+
+    if (editTitle.trim().length < 2 || actors.length === 0 ||
+        !Number.isInteger(year) || year < 1000 || year > 9999) {
+      setEditError("Enter a title (at least 2 characters), one or more actors, and a valid 4-digit year.");
+      return;
+    }
+
+    setSavingEdit(true);
+    try {
+      const response = await fetch("/api/movies/" + id, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ Title: editTitle.trim(), Actors: actors, Year: year }),
+      });
+      const result = await response.json();
+      if (!response.ok) {
+        setEditError(result.error ?? "Could not update movie.");
+        return;
+      }
+      const updated = result as SavedMovie;
+      setMovies((current) => current.map((movie) => movie.id === id ? updated : movie));
+      setEditingId(null);
+    } catch {
+      setEditError("Something went wrong. Please try again.");
+    } finally {
+      setSavingEdit(false);
+    }
+  };
+
   const loadingText = loading ? "Loading Movies..." : "";
 
   // ---- Page markup: form on the left, movie grid on the right ----
@@ -102,11 +153,60 @@ export const MovieList = () => {
                   </span>
                 </div>
                 <div className="flex flex-1 flex-col p-4">
-                  <p className="font-semibold leading-tight text-zinc-100">{movie.Title}</p>
-                  <p className="mt-0.5 text-sm text-zinc-500">{movie.Year}</p>
-                  <p className="mt-2 line-clamp-2 text-sm text-zinc-400">{movie.Actors.join(", ")}</p>
-                  {/* Accept / Withdraw buttons; Accept turns green once accepted */}
+                  {editingId === movie.id ? (
+                    <div className="space-y-2">
+                      <input
+                        aria-label="Movie title"
+                        value={editTitle}
+                        onChange={(event) => setEditTitle(event.target.value)}
+                        placeholder="Movie title"
+                        className="w-full rounded-lg border border-zinc-700 bg-zinc-950 px-3 py-2 text-sm text-zinc-100"
+                      />
+                      <input
+                        aria-label="Release year"
+                        type="number"
+                        value={editYear}
+                        onChange={(event) => setEditYear(event.target.value)}
+                        placeholder="Release year"
+                        className="w-full rounded-lg border border-zinc-700 bg-zinc-950 px-3 py-2 text-sm text-zinc-100"
+                      />
+                      <textarea
+                        aria-label="Actors"
+                        value={editActors}
+                        onChange={(event) => setEditActors(event.target.value)}
+                        placeholder="Actors, separated by commas"
+                        rows={3}
+                        className="w-full rounded-lg border border-zinc-700 bg-zinc-950 px-3 py-2 text-sm text-zinc-100"
+                      />
+                      {editError && <p className="text-xs text-rose-400">{editError}</p>}
+                      <div className="flex gap-2">
+                        <button
+                          onClick={() => handleSaveEdit(movie.id)}
+                          disabled={savingEdit}
+                          className="flex-1 rounded-lg bg-emerald-500 px-3 py-1.5 text-sm font-semibold text-zinc-950 hover:bg-emerald-400 disabled:opacity-50"
+                        >{savingEdit ? "Saving..." : "Save"}</button>
+                        <button
+                          onClick={() => { setEditingId(null); setEditError(""); }}
+                          className="flex-1 rounded-lg bg-zinc-800 px-3 py-1.5 text-sm font-semibold text-zinc-200 hover:bg-zinc-700"
+                        >Cancel</button>
+                      </div>
+                    </div>
+                  ) : (
+                    <>
+                      <p className="font-semibold leading-tight text-zinc-100">{movie.Title}</p>
+                      <p className="mt-0.5 text-sm text-zinc-500">{movie.Year}</p>
+                      <p className="mt-2 line-clamp-2 text-sm text-zinc-400">{movie.Actors.join(", ")}</p>
+                    </>
+                  )}
+                  {/* Accept, Edit and Withdraw actions */}
                   <div className="mt-auto flex gap-2 pt-4">
+                    <button
+                      onClick={() => startEditing(movie)}
+                      disabled={editingId !== null}
+                      className="flex-1 rounded-lg px-3 py-1.5 text-sm font-semibold bg-sky-500/15 text-sky-300 ring-1 ring-sky-500/30 hover:bg-sky-500/25 disabled:opacity-40"
+                    >
+                      Edit
+                    </button>
                     <button
                       onClick={() => handleAccept(movie.id)}
                       className={

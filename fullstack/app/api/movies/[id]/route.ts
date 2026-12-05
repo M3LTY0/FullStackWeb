@@ -1,42 +1,57 @@
 /*
  * Author:      jerry
  * Description: API route for a single movie, served at /api/movies/{id}. The
- *              main input is the movie id taken from the URL. PATCH also
- *              takes a JSON body with an "Added" true/false value, validates
- *              it with addedSchema and updates that movie's row in Supabase
- *              (this is how a movie is "accepted"). DELETE removes the movie
- *              with that id (this is how a movie is "withdrawn"). The output
- *              is JSON: the updated movie or a "Deleted" message on success,
- *              or an error with status 400 (bad input), 404 (no movie with
- *              that id) or 500 (database error).
+ *              main input is the movie id taken from the URL. PATCH accepts
+ *              either an Added true/false value or updated Title, Actors and
+ *              Year fields, validates the body with Zod, and updates the
+ *              matching Supabase row. DELETE removes the movie with that id.
+ *              The output is JSON containing the updated movie or a success
+ *              message, or an error with status 400, 404 or 500.
  */
 import { supabase } from "@/lib/supabase";
-import { addedSchema } from "@/schemas/movie";
+import { addedSchema, movieSchema } from "@/schemas/movie";
 
 // The dynamic [id] segment of the URL, provided by Next.js
 interface RouteProps {
   params: Promise<{ id: string }>;
 }
 
-// ---- PATCH /api/movies/{id}: set a movie's "Added" (accepted) flag ----
+// ---- PATCH /api/movies/{id}: update movie details or its Added flag ----
 export const PATCH = async (request: Request, { params }: RouteProps) => {
   const { id } = await params;
-
-  // Validate the request body
   const body = await request.json();
-  const result = addedSchema.safeParse(body);
 
-  if (!result.success) {
+  // Keep the existing Accept button working, while also allowing movie edits.
+  const addedResult = addedSchema.safeParse(body);
+  const movieResult = movieSchema.safeParse(body);
+
+  if (!addedResult.success && !movieResult.success) {
     return Response.json(
-      { error: result.error.issues[0].message },
+      { error: movieResult.error.issues[0].message },
       { status: 400 },
     );
   }
 
-  // Update the matching row and return it
+let updates: { Added: boolean } | {
+  Title: string;
+  Actors: string[];
+  Year: number;
+};
+
+if (addedResult.success) {
+  updates = { Added: addedResult.data.Added };
+} else if (movieResult.success) {
+  updates = movieResult.data;
+} else {
+  return Response.json(
+    { error: movieResult.error.issues[0].message },
+    { status: 400 },
+  );
+}
+
   const { data, error } = await supabase
     .from("movies")
-    .update({ Added: result.data.Added })
+    .update(updates)
     .eq("id", id)
     .select();
 
@@ -44,7 +59,6 @@ export const PATCH = async (request: Request, { params }: RouteProps) => {
     return Response.json({ error: error.message }, { status: 500 });
   }
 
-  // No rows changed means the id does not exist
   if (data.length === 0) {
     return Response.json({ error: "No movie with that id" }, { status: 404 });
   }
