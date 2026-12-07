@@ -84,9 +84,7 @@ NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=your-publishable-key
  
    `.env.local` is ignored by git, so the keys are never committed.
  
-3. In the Supabase SQL editor, run `supabase/auth-levels.sql` once.
- 
-4. Start the development server and open http://localhost:3000:
+3. Start the development server and open http://localhost:3000:
  
 ```bash
 npm run dev
