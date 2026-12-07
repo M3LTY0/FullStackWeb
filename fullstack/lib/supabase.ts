@@ -1,5 +1,6 @@
 /*
- * Author:      jerry
+ * Authors:     jerry - 2026-11-30, shared Supabase client
+ *              jerry - 2026-12-07, supabaseAs client for logged in users
  * Description: Creates the Supabase clients that the rest of the app uses to
  *              talk to the database. Its inputs are the project URL and
  *              publishable key, read from the environment variables

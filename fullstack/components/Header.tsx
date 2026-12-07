@@ -1,13 +1,14 @@
 /*
- * Author:      braden246-sd
+ * Authors:     braden246-sd - 2026-12-02, sticky header and Home link
+ *              jerry        - 2026-12-07, log in / log out, admin badge, IMR name
  * Description: The site header shown at the top of every page. It takes no
- *              input (no props). It renders the "Movie Picks" name, which
- *              links back to the home page, and a navigation bar with a Home
- *              link. The header is "sticky", so it stays at the top of the
- *              screen while the user scrolls. The Home link goes to the home
- *              page, or jumps back to the top if already on it (smooth
- *              scrolling is turned on in layout.tsx). The output is a
- *              <header> element.
+ *              props; its input is the logged in session from AuthContext.
+ *              It renders the Internet Movies Rental (IMR) name, which links
+ *              back to the home page, and a navigation bar with Home and
+ *              Contact links plus either a Log In button or the user's name,
+ *              an Admin badge for admins, and a Log Out button. The header is
+ *              "sticky", so it stays at the top of the screen while the user
+ *              scrolls. The output is a <header> element.
  */
 "use client"
 import { useContext } from "react";
@@ -44,7 +45,9 @@ export const Header = () => {
       <div className="max-w-6xl mx-auto w-full px-6 py-4 flex items-center justify-between">
         {/* Site name / logo, links to the home page */}
         <Link href="/" className="flex items-center gap-2">
-          <span className="text-xl font-bold text-zinc-100">Movie Picks</span>
+          <span className="text-xl font-bold text-zinc-100">
+            IMR <span className="hidden sm:inline font-normal text-zinc-400">Internet Movies Rental</span>
+          </span>
         </Link>
 
         {/* Navigation: Home goes to the home page, or scrolls to the top if already there */}
@@ -52,6 +55,10 @@ export const Header = () => {
           <Link href="/" onClick={handleHomeClick} className="hover:text-emerald-400 transition">
             Home
           </Link>
+          {/* Jumps to the contact details in the footer */}
+          <a href="#contact" className="hover:text-emerald-400 transition">
+            Contact
+          </a>
 
           {session ? (
             // Logged in: show a profile chip (initial + name) and a log out button

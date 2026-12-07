@@ -1,5 +1,6 @@
 /*
- * Author:      jerry
+ * Authors:     jerry - 2026-11-30, submit form and validation
+ *              jerry - 2026-12-07, login token, guest message
  * Description: The "Submit a Movie" form. Its inputs are what the user types:
  *              a title, a year, and a list of actors separated by commas or
  *              new lines; it also receives an onAdded callback from

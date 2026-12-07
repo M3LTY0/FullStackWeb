@@ -2,10 +2,10 @@
  * File:        app/page.tsx
  * Author:      jerry
  * Date:        2026-11-30
- * Description: The home page of the Movie Picks app, shown at "/". It takes
+ * Description: The home page of the IMR app, shown at "/". It takes
  *              no input of its own. Its only processing is to render the
  *              MovieList component, which loads the movies, shows the submit
- *              form and handles accepting and withdrawing movies. The output
+ *              form and handles accepting, editing and deleting movies. The output
  *              is the main content of the page, which the root layout wraps
  *              with the shared header and footer.
  */

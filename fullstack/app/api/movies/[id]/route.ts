@@ -1,5 +1,7 @@
 /*
- * Author:      jerry
+ * Authors:     jerry   - 2026-11-30, accept (PATCH) and delete (DELETE)
+ *              mathis_ - 2026-12-04, editing a movie's details
+ *              jerry   - 2026-12-07, login required, row level security
  * Description: API route for a single movie, served at /api/movies/{id}. The
  *              main input is the movie id taken from the URL, plus the
  *              user's login token. PATCH accepts either an Added true/false
@@ -9,7 +11,7 @@
  *              user, so the database's row level security rules decide who
  *              may change which movie (the owner or an admin). The output is
  *              JSON containing the updated movie or a success message, or an
- *              error with status 400, 401, 404 or 500.
+ *              error with status 400, 401, 403, 404 or 500.
  */
 import { supabaseAs } from "@/lib/supabase";
 import { addedSchema, movieSchema } from "@/schemas/movie";
@@ -29,7 +31,13 @@ export const PATCH = async (request: Request, { params }: RouteProps) => {
     return Response.json({ error: "Log in to change movies" }, { status: 401 });
   }
 
-  const body = await request.json();
+  // Read the body; anything that is not valid JSON is a bad request
+  let body: unknown;
+  try {
+    body = await request.json();
+  } catch {
+    return Response.json({ error: "The request body must be JSON" }, { status: 400 });
+  }
 
   // Keep the existing Accept button working, while also allowing movie edits.
   const addedResult = addedSchema.safeParse(body);
@@ -73,14 +81,14 @@ export const PATCH = async (request: Request, { params }: RouteProps) => {
   return Response.json(data[0]);
 };
 
-// ---- DELETE /api/movies/{id}: remove (withdraw) a movie ----
+// ---- DELETE /api/movies/{id}: remove (delete) a movie ----
 export const DELETE = async (request: Request, { params }: RouteProps) => {
   const { id } = await params;
 
-  // Only logged in users can withdraw movies
+  // Only logged in users can delete movies
   const authHeader = request.headers.get("Authorization");
   if (!authHeader) {
-    return Response.json({ error: "Log in to withdraw movies" }, { status: 401 });
+    return Response.json({ error: "Log in to delete movies" }, { status: 401 });
   }
 
   // Runs as the user: rows they are not allowed to delete are skipped
@@ -90,13 +98,15 @@ export const DELETE = async (request: Request, { params }: RouteProps) => {
     .eq("id", id)
     .select();
 
+  // 42501 means the database's security rules refused it
   if (error) {
-    return Response.json({ error: error.message }, { status: 500 });
+    const status = error.code === "42501" ? 403 : 500;
+    return Response.json({ error: error.message }, { status });
   }
 
   // No rows deleted: the id does not exist, or it is not this user's movie
   if (data.length === 0) {
-    return Response.json({ error: "No movie with that id that you can withdraw" }, { status: 404 });
+    return Response.json({ error: "No movie with that id that you can delete" }, { status: 404 });
   }
 
   return Response.json({ message: "Deleted" });

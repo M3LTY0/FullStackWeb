@@ -2,14 +2,17 @@
  * File:        app/layout.tsx
  * Authors:     jerry        - 2026-11-30, page layout, fonts and page title
  *              braden246-sd - 2026-12-02, header, footer and dark theme
- * Description: The root layout that wraps every page of the Movie Picks app.
+ *              jerry        - 2026-12-07, login session provider, IMR name
+ * Description: The root layout that wraps every page of the Internet Movies
+ *              Rental (IMR) app.
  *              Its input is "children", the content of whichever page is
  *              being shown. Processing loads the Geist fonts, sets the page
  *              metadata (title and description shown in the browser tab), and
  *              applies the dark background and smooth scrolling to the whole
  *              document. The output is the full HTML page: a sticky Header at
  *              the top, the page content in the middle and a Footer at the
- *              bottom.
+ *              bottom, all inside AuthProvider so every part knows who is
+ *              logged in.
  */
 import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
@@ -31,8 +34,8 @@ const geistMono = Geist_Mono({
 
 // ---- Metadata: browser tab title and page description ----
 export const metadata: Metadata = {
-  title: "Movie Picks",
-  description: "Submit and accept movie picks",
+  title: "IMR | Internet Movies Rental",
+  description: "Suggest movies for the Internet Movies Rental catalogue",
 };
 
 // ---- Root layout: header, page content, footer ----

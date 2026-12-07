@@ -1,5 +1,6 @@
 /*
- * Author:      jerry
+ * Authors:     jerry - 2026-11-30, GET and POST
+ *              jerry - 2026-12-07, login required to submit, clearer errors
  * Description: API route for the whole movie collection, served at
  *              /api/movies. GET takes no input and returns every movie in
  *              the Supabase "movies" table, sorted by id. POST takes a JSON
@@ -9,7 +10,8 @@
  *              user_id, and its row level security rules check the login).
  *              The output is JSON: the list of movies (200), the newly
  *              created movie (201), or an error message with status 400 for
- *              invalid input, 401 if not logged in, or 500 if the database
+ *              invalid input or a body that is not JSON, 401 if not logged
+ *              in, 403 if the database refuses it, or 500 if the database
  *              call fails.
  */
 import { supabase, supabaseAs } from "@/lib/supabase";
@@ -33,8 +35,15 @@ export const POST = async (request: Request) => {
     return Response.json({ error: "Log in to submit a movie" }, { status: 401 });
   }
 
+  // Read the body; anything that is not valid JSON is a bad request
+  let body: unknown;
+  try {
+    body = await request.json();
+  } catch {
+    return Response.json({ error: "The request body must be JSON" }, { status: 400 });
+  }
+
   // Validate the request body before touching the database
-  const body = await request.json();
   const result = movieSchema.safeParse(body);
 
   if (!result.success) {
@@ -51,8 +60,10 @@ export const POST = async (request: Request) => {
     .select()
     .single();
 
+  // 42501 means the database's security rules refused it
   if (error) {
-    return Response.json({ error: error.message }, { status: 500 });
+    const status = error.code === "42501" ? 403 : 500;
+    return Response.json({ error: error.message }, { status });
   }
   return Response.json(data, { status: 201 });
 };
