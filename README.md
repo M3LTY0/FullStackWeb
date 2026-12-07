@@ -29,7 +29,6 @@ A full-stack web app built for **Internet Movies Rental (IMR)** to manage its mo
 | User (logged in) | Submit movies; edit and withdraw their own |
 | Admin | Accept, edit and withdraw any movie |
  
-The rules are enforced in the database by row-level security (`supabase/auth-levels.sql`), not just by hiding buttons, so they hold even if someone calls the API directly.
  
 ## Admin account (for testing)
  
@@ -65,7 +64,7 @@ The browser components never talk to the database directly. They call the API ro
 | `app/api/movies/[id]/route.ts` | `PATCH` (edit or accept) or `DELETE` (withdraw) one movie |
 | `schemas/movie.ts`, `schemas/login.ts` | Validation rules for movies and the login form (Zod) |
 | `lib/supabase.ts` | Supabase clients: a shared one, and one that acts as the logged-in user |
-| `supabase/auth-levels.sql` | Owner column and row-level security rules; run once in Supabase |
+
  
 ## Running it locally
  
