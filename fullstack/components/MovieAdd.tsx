@@ -8,13 +8,16 @@
  *              react-hook-form and zodResolver), then sends the movie to
  *              POST /api/movies. The output is either a cleared form plus a
  *              call to onAdded with the saved movie, or error messages shown
- *              under the fields or above the submit button.
+ *              under the fields or above the submit button. Guests see a
+ *              "log in to submit" message instead of the form.
  */
 "use client";
-import { useState } from "react";
+import { useContext, useState } from "react";
 import { useForm, SubmitHandler } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Movie, SavedMovie, movieSchema } from "@/schemas/movie";
+import Link from "next/link";
+import { AuthContext } from "./AuthProvider";
 
 // Props: function to call once the server has saved the new movie
 interface MovieFormProps {
@@ -39,6 +42,7 @@ const errorClass = "text-sm text-rose-400 mt-1";
 export const MovieAdd = ({ onAdded }: MovieFormProps) => {
   // Error message returned by the API (separate from field validation errors)
   const [serverError, setServerError] = useState("");
+  const { session } = useContext(AuthContext);
 
   // ---- Form setup: validate with movieSchema, start with empty values ----
   const {
@@ -58,9 +62,18 @@ export const MovieAdd = ({ onAdded }: MovieFormProps) => {
   // ---- Submit: send the valid movie to the API, then reset or show error ----
   const onSubmit: SubmitHandler<Movie> = async (data) => {
     setServerError("");
+
+    if (!session) {
+      setServerError("Log in to submit a movie.");
+      return;
+    }
+
     const response = await fetch("/api/movies", {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: "Bearer " + session.access_token,
+      },
       body: JSON.stringify(data),
     });
 
@@ -69,9 +82,25 @@ export const MovieAdd = ({ onAdded }: MovieFormProps) => {
       onAdded(created);
       reset();
     } else {
-      setServerError("The server refused it (" + response.status + ").");
+      const result = await response.json();
+      setServerError(result.error ?? "The server refused it (" + response.status + ").");
     }
   };
+
+  // ---- Guests: only logged in users can submit movies ----
+  if (!session) {
+    return (
+      <div className="bg-zinc-900 rounded-xl border border-zinc-800 p-6">
+        <p className="text-zinc-300 mb-4">Log in to submit a movie.</p>
+        <Link
+          href="/login"
+          className="block w-full rounded-lg bg-emerald-500 px-4 py-2 text-center font-semibold text-zinc-950 hover:bg-emerald-400 transition"
+        >
+          Log In
+        </Link>
+      </div>
+    );
+  }
 
   // ---- Form markup: Title, Year and Actors fields, then the submit button ----
   return (

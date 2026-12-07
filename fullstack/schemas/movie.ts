@@ -25,7 +25,8 @@ export const movieSchema = z.object({
 
 // ---- Types: a submitted movie, and a movie once saved in the database ----
 export type Movie = z.infer<typeof movieSchema>;
-export type SavedMovie = Movie & { id: number; Added: boolean };
+// user_id is the id of the user who submitted it (null for older movies)
+export type SavedMovie = Movie & { id: number; Added: boolean; user_id: string | null };
 
 // ---- Accept schema: body of a PATCH request that marks a movie as accepted ----
 export const addedSchema = z.object({
