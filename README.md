@@ -39,7 +39,6 @@ The rules are enforced in the database by row-level security (`supabase/auth-lev
  
 You can also create your own regular account from the **Log In** page.
  
-To make another account an admin, run the `update auth.users ...` line at the bottom of `supabase/auth-levels.sql` with their email in the Supabase SQL editor, then have them log out and back in.
  
 ## Group contributions
  
