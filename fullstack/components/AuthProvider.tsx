@@ -1,5 +1,6 @@
 /*
  * Author:      jerry
+ * Date:        2026-12-07
  * Description: Keeps track of who is logged in and shares it with every
  *              component through AuthContext. Its input is the page content
  *              (children). Processing listens to Supabase for log in / log

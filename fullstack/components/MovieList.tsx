@@ -1,17 +1,20 @@
 /*
  * Authors:     jerry        - 2026-11-30, movie list, accept and withdraw
  *              braden246-sd - 2026-12-02, page layout around header and footer
- * Description: The main screen of the Movie Picks app. Its inputs are the
- *              movies loaded from GET /api/movies when the page opens, new
- *              movies passed up from the MovieAdd form, and the user's clicks
- *              on each movie's Edit, Accept and Withdraw buttons. Processing
- *              keeps the list in React state: Edit sends a validated PATCH
- *              request, Accept updates the Added flag, and Withdraw sends a
- *              DELETE request. The list changes only after server success.
+ *              mathis_      - 2026-12-04, inline editing of a movie
+ *              jerry        - 2026-12-07, auth levels, error messages, Delete
+ * Description: The main screen of the IMR app. Its inputs are the movies
+ *              loaded from GET /api/movies when the page opens, new movies
+ *              passed up from the MovieAdd form, and the user's clicks on each
+ *              movie's Edit, Accept and Delete buttons. Processing keeps the
+ *              list in React state: Edit checks the changes with movieSchema
+ *              and sends a PATCH request, Accept updates the Added flag, and
+ *              Delete sends a DELETE request. The list changes only after
+ *              server success; otherwise the API's error is shown on the card.
  *              Each request carries the user's login token, and buttons are
  *              shown by auth level: guests only see the list, users can edit
- *              and withdraw their own movies, and admins can accept, edit and
- *              withdraw any movie.
+ *              and delete their own movies, and admins can accept, edit and
+ *              delete any movie.
  *              The output is a two-column page with the submit form on the
  *              left and movie cards on the right, plus loading and errors.
  */
@@ -19,7 +22,7 @@
 import { useState, useEffect, useContext } from "react";
 import { MovieAdd } from "@/components/MovieAdd";
 import { AuthContext } from "@/components/AuthProvider";
-import { SavedMovie } from "@/schemas/movie";
+import { SavedMovie, movieSchema } from "@/schemas/movie";
 
 export const MovieList = () => {
   // ---- State: the movies shown, whether they are loading, any load error ----
@@ -32,6 +35,8 @@ export const MovieList = () => {
   const [editActors, setEditActors] = useState("");
   const [editError, setEditError] = useState("");
   const [savingEdit, setSavingEdit] = useState(false);
+  // Error from an Accept or Delete that failed, shown on that movie's card
+  const [cardError, setCardError] = useState<{ id: number; message: string } | null>(null);
   const { session, isAdmin } = useContext(AuthContext);
 
   // ---- Auth: headers that carry the login token to the API ----
@@ -65,29 +70,53 @@ export const MovieList = () => {
     setMovies([...movies, movie]);
   };
 
-  // ---- Accept: mark a movie as added, then swap in the updated copy ----
-  const handleAccept = async (id: number) => {
-    const response = await fetch("/api/movies/" + id, {
-      method: "PATCH",
-      headers: authHeaders,
-      body: JSON.stringify({ Added: true }),
-    });
-
-    if (response.ok) {
-      const updated: SavedMovie = await response.json();
-      setMovies(movies.map((movie) => (movie.id === id ? updated : movie)));
+  // ---- Helper: the API's error message, or a fallback if there is none ----
+  const errorMessage = async (response: Response, fallback: string) => {
+    try {
+      const result = await response.json();
+      return result.error ?? fallback;
+    } catch {
+      return fallback;
     }
   };
 
-  // ---- Withdraw: delete a movie, then remove it from the list ----
-  const handleWithdraw = async (id: number) => {
-    const response = await fetch("/api/movies/" + id, {
-      method: "DELETE",
-      headers: authHeaders,
-    });
+  // ---- Accept: mark a movie as added, then swap in the updated copy ----
+  const handleAccept = async (id: number) => {
+    setCardError(null);
+    try {
+      const response = await fetch("/api/movies/" + id, {
+        method: "PATCH",
+        headers: authHeaders,
+        body: JSON.stringify({ Added: true }),
+      });
 
-    if (response.ok) {
-      setMovies(movies.filter((movie) => movie.id !== id));
+      if (response.ok) {
+        const updated: SavedMovie = await response.json();
+        setMovies((current) => current.map((movie) => (movie.id === id ? updated : movie)));
+      } else {
+        setCardError({ id, message: await errorMessage(response, "Could not accept this movie.") });
+      }
+    } catch {
+      setCardError({ id, message: "Could not reach the server. Please try again." });
+    }
+  };
+
+  // ---- Delete: remove a movie, then take it out of the list ----
+  const handleDelete = async (id: number) => {
+    setCardError(null);
+    try {
+      const response = await fetch("/api/movies/" + id, {
+        method: "DELETE",
+        headers: authHeaders,
+      });
+
+      if (response.ok) {
+        setMovies((current) => current.filter((movie) => movie.id !== id));
+      } else {
+        setCardError({ id, message: await errorMessage(response, "Could not delete this movie.") });
+      }
+    } catch {
+      setCardError({ id, message: "Could not reach the server. Please try again." });
     }
   };
 
@@ -107,11 +136,15 @@ export const MovieList = () => {
       .split(/[\n,]/)
       .map((actor) => actor.trim())
       .filter(Boolean);
-    const year = Number(editYear);
 
-    if (editTitle.trim().length < 2 || actors.length === 0 ||
-        !Number.isInteger(year) || year < 1000 || year > 9999) {
-      setEditError("Enter a title (at least 2 characters), one or more actors, and a valid 4-digit year.");
+    // Same rules as the submit form and the API (schemas/movie.ts)
+    const result = movieSchema.safeParse({
+      Title: editTitle,
+      Actors: actors,
+      Year: editYear.trim() === "" ? NaN : Number(editYear),
+    });
+    if (!result.success) {
+      setEditError(result.error.issues[0].message);
       return;
     }
 
@@ -120,14 +153,14 @@ export const MovieList = () => {
       const response = await fetch("/api/movies/" + id, {
         method: "PATCH",
         headers: authHeaders,
-        body: JSON.stringify({ Title: editTitle.trim(), Actors: actors, Year: year }),
+        body: JSON.stringify(result.data),
       });
-      const result = await response.json();
+      const saved = await response.json();
       if (!response.ok) {
-        setEditError(result.error ?? "Could not update movie.");
+        setEditError(saved.error ?? "Could not update movie.");
         return;
       }
-      const updated = result as SavedMovie;
+      const updated = saved as SavedMovie;
       setMovies((current) => current.map((movie) => movie.id === id ? updated : movie));
       setEditingId(null);
     } catch {
@@ -217,7 +250,7 @@ export const MovieList = () => {
                       <p className="mt-2 line-clamp-2 text-sm text-zinc-400">{movie.Actors.join(", ")}</p>
                     </>
                   )}
-                  {/* Accept, Edit and Withdraw actions, shown by auth level */}
+                  {/* Accept, Edit and Delete actions, shown by auth level */}
                   <div className="mt-auto flex gap-2 pt-4">
                     {canChange(movie) && (
                     <button
@@ -249,13 +282,17 @@ export const MovieList = () => {
                     )}
                     {canChange(movie) && (
                     <button
-                      onClick={() => handleWithdraw(movie.id)}
+                      onClick={() => handleDelete(movie.id)}
                       className="flex-1 rounded-lg px-3 py-1.5 text-sm font-semibold text-rose-400 ring-1 ring-zinc-800 hover:bg-rose-500/10 hover:ring-rose-500/40 transition cursor-pointer"
                     >
-                      Withdraw
+                      Delete
                     </button>
                     )}
                   </div>
+                  {/* Error from a failed Accept or Delete on this movie */}
+                  {cardError?.id === movie.id && (
+                    <p className="mt-2 text-xs text-rose-400">{cardError.message}</p>
+                  )}
                 </div>
               </li>
             ))}
