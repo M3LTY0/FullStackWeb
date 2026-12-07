@@ -43,7 +43,7 @@ You can also create your own regular account from the **Log In** page.
  
 | Member | GitHub | Contributions |
 | --- | --- | --- |
-| Olafehintolu (Jerry) Folarin-Lewu | `jerry` / `M3LTY0` | Created the repo and project setup; Supabase connection (`lib/supabase.ts`); API routes for listing, adding, updating and deleting movies (`app/api/movies`); Zod validation schemas (`schemas/`); the submit form (`MovieAdd.tsx`) and movie list with Accept / Withdraw (`MovieList.tsx`); auth levels: log in / sign up page (`LoginForm.tsx`, `app/login`), `AuthProvider.tsx`, and the row-level security rules (`supabase/auth-levels.sql`); header comments and README; reviewed and merged pull requests |
+| Olafehintolu (Jerry) Folarin-Lewu | `jerry` / `M3LTY0` | Created the repo and project setup; Supabase connection (`lib/supabase.ts`); API routes for listing, adding, updating and deleting movies (`app/api/movies`); Zod validation schemas (`schemas/`); the submit form (`MovieAdd.tsx`) and movie list with Accept / Withdraw (`MovieList.tsx`); auth levels: log in / sign up page (`LoginForm.tsx`, `app/login`), `AuthProvider.tsx` |
 | Braden Ouellet | `braden246-sd` | Header and footer (`Header.tsx`, `Footer.tsx`); sticky header that stays visible while scrolling; Home link that scrolls back to the top; dark theme and page layout around the header and footer |
 | Mathis | `mathis_` | Edit movie feature: the inline edit form on each movie card (`MovieList.tsx`) and the `PATCH` support for updating a movie's title, actors and year |
  
