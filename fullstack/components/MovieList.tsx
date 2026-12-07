@@ -8,12 +8,17 @@
  *              keeps the list in React state: Edit sends a validated PATCH
  *              request, Accept updates the Added flag, and Withdraw sends a
  *              DELETE request. The list changes only after server success.
+ *              Each request carries the user's login token, and buttons are
+ *              shown by auth level: guests only see the list, users can edit
+ *              and withdraw their own movies, and admins can accept, edit and
+ *              withdraw any movie.
  *              The output is a two-column page with the submit form on the
  *              left and movie cards on the right, plus loading and errors.
  */
 "use client";
-import { useState, useEffect } from "react";
+import { useState, useEffect, useContext } from "react";
 import { MovieAdd } from "@/components/MovieAdd";
+import { AuthContext } from "@/components/AuthProvider";
 import { SavedMovie } from "@/schemas/movie";
 
 export const MovieList = () => {
@@ -27,6 +32,17 @@ export const MovieList = () => {
   const [editActors, setEditActors] = useState("");
   const [editError, setEditError] = useState("");
   const [savingEdit, setSavingEdit] = useState(false);
+  const { session, isAdmin } = useContext(AuthContext);
+
+  // ---- Auth: headers that carry the login token to the API ----
+  const authHeaders = {
+    "Content-Type": "application/json",
+    Authorization: "Bearer " + session?.access_token,
+  };
+
+  // Owners can change their own movies; admins can change any movie
+  const canChange = (movie: SavedMovie) =>
+    isAdmin || (session !== null && movie.user_id === session.user.id);
 
   // ---- Load: fetch all movies from the API once, when the page first opens ----
   useEffect(() => {
@@ -53,7 +69,7 @@ export const MovieList = () => {
   const handleAccept = async (id: number) => {
     const response = await fetch("/api/movies/" + id, {
       method: "PATCH",
-      headers: { "Content-Type": "application/json" },
+      headers: authHeaders,
       body: JSON.stringify({ Added: true }),
     });
 
@@ -65,7 +81,10 @@ export const MovieList = () => {
 
   // ---- Withdraw: delete a movie, then remove it from the list ----
   const handleWithdraw = async (id: number) => {
-    const response = await fetch("/api/movies/" + id, { method: "DELETE" });
+    const response = await fetch("/api/movies/" + id, {
+      method: "DELETE",
+      headers: authHeaders,
+    });
 
     if (response.ok) {
       setMovies(movies.filter((movie) => movie.id !== id));
@@ -100,7 +119,7 @@ export const MovieList = () => {
     try {
       const response = await fetch("/api/movies/" + id, {
         method: "PATCH",
-        headers: { "Content-Type": "application/json" },
+        headers: authHeaders,
         body: JSON.stringify({ Title: editTitle.trim(), Actors: actors, Year: year }),
       });
       const result = await response.json();
@@ -198,8 +217,9 @@ export const MovieList = () => {
                       <p className="mt-2 line-clamp-2 text-sm text-zinc-400">{movie.Actors.join(", ")}</p>
                     </>
                   )}
-                  {/* Accept, Edit and Withdraw actions */}
+                  {/* Accept, Edit and Withdraw actions, shown by auth level */}
                   <div className="mt-auto flex gap-2 pt-4">
+                    {canChange(movie) && (
                     <button
                       onClick={() => startEditing(movie)}
                       disabled={editingId !== null}
@@ -207,6 +227,9 @@ export const MovieList = () => {
                     >
                       Edit
                     </button>
+                    )}
+                    {/* Admins can accept; everyone else just sees the status */}
+                    {isAdmin ? (
                     <button
                       onClick={() => handleAccept(movie.id)}
                       className={
@@ -217,12 +240,21 @@ export const MovieList = () => {
                     >
                       {movie.Added ? "Accepted ✓" : "Accept"}
                     </button>
+                    ) : (
+                      movie.Added && (
+                        <span className="flex-1 rounded-lg px-3 py-1.5 text-center text-sm font-semibold bg-emerald-500/15 text-emerald-400 ring-1 ring-emerald-500/40">
+                          Accepted ✓
+                        </span>
+                      )
+                    )}
+                    {canChange(movie) && (
                     <button
                       onClick={() => handleWithdraw(movie.id)}
                       className="flex-1 rounded-lg px-3 py-1.5 text-sm font-semibold text-rose-400 ring-1 ring-zinc-800 hover:bg-rose-500/10 hover:ring-rose-500/40 transition cursor-pointer"
                     >
                       Withdraw
                     </button>
+                    )}
                   </div>
                 </div>
               </li>
